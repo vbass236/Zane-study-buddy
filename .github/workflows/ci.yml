@@ -1,7 +1,7 @@
 name: Study Buddy checks
 on:
   push:
-    branches: [main, vercel-recovery, wordpress-backend]
+    branches: [main, vercel-recovery, wordpress-backend, sheets-primary-fallback]
   pull_request:
 permissions:
   contents: read
@@ -21,6 +21,8 @@ jobs:
           php -l wordpress/zane-study-buddy/engine.php
           php -l wordpress/zane-study-buddy/zane-study-buddy.php
           php tests/wordpress-engine.php
+          php -l wordpress/zane-study-buddy/mirror.php
+          php tests/wordpress-mirror.php
       - name: Package WordPress plugin
         run: |
           cd wordpress

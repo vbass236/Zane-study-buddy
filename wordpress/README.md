@@ -1,4 +1,6 @@
-# Zane Study Buddy — WordPress backend 1.0.0
+# Zane Study Buddy — WordPress backend 1.1.0
+
+For the recommended Sheets-primary/WordPress-fallback setup, see [FAILOVER.md](FAILOVER.md). The instructions below describe standalone WordPress mode only.
 
 A standalone REST plugin for the existing Study Buddy Vercel frontend. WordPress 6.2+ / PHP 8.1+ / HTTPS / InnoDB are required. No WebSockets, cron, external libraries, WordPress login or other Zane services. The browser continues to poll Vercel; the PHP request completes normally.
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Zane Study Buddy
  * Description: Standalone Study Buddy REST backend with database-backed timers, circles and virtual credits. No WebSockets or other Zane integrations.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.2
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace ZaneStudyBuddy;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/engine.php';
+require_once __DIR__.'/mirror.php';
 
 const SCHEMA_VERSION='1';
 const MAX_STATE_BYTES=4194304;
@@ -58,8 +59,10 @@ function authorize(\WP_REST_Request $request) {
 }
 function dispatch(\WP_REST_Request $request): \WP_REST_Response {
     global $wpdb;
-    if(strlen($request->get_body())>8192) return respond(413,['error'=>'Request too large.']);
+    if(strlen($request->get_body())>1048576) return respond(413,['error'=>'Request too large.']);
     $req=$request->get_json_params();
+    if(is_array($req) && in_array($req['path']??null,['mirror_import','mirror_read'],true)) return dispatch_mirror($req);
+    if(strlen($request->get_body())>8192) return respond(413,['error'=>'Request too large.']);
     if(!is_array($req) || !isset($req['path'],$req['method']) || !is_string($req['path']) || !is_string($req['method'])) return respond(400,['error'=>'Invalid JSON request.']);
     $req=array_intersect_key($req,array_flip(['method','path','actor','body','query']));
     if(isset($req['query'])) {
@@ -101,6 +104,44 @@ function dispatch(\WP_REST_Request $request): \WP_REST_Response {
         $wpdb->suppress_errors($previous);
     }
 }
+
+function dispatch_mirror(array $req): \WP_REST_Response {
+    global $wpdb;
+    if(get_option('zsb_schema_version')!==SCHEMA_VERSION) return respond(503,['error'=>'Activate Study Buddy to initialize storage.']);
+    $table=table_name(); $previous=$wpdb->suppress_errors(true); $transaction=false;
+    try {
+        if($req['path']==='mirror_read') {
+            $raw=$wpdb->get_var("SELECT state FROM $table WHERE id=2");
+            if(!is_string($raw)||$wpdb->last_error) return respond(503,['error'=>'No confirmed Sheets backup available.']);
+            $state=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+            $result=Mirror::read($state,$req['request']??[],(int)floor(microtime(true)*1000));
+            return respond(200,$result);
+        }
+        if(($req['method']??null)!=='POST'||!is_array($req['snapshot']??null)) return respond(400,['error'=>'Invalid snapshot request.']);
+        $state=$req['snapshot']; $m=Mirror::validate($state);
+        $encoded=wp_json_encode($state,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        if(!is_string($encoded)||strlen($encoded)>900000) return respond(413,['error'=>'Snapshot too large.']);
+        if($wpdb->query('START TRANSACTION')===false)throw new \RuntimeException('transaction');
+        $transaction=true;
+        // Ensure the mirror row exists, then lock it. No writes to the standalone row.
+        if($wpdb->query("INSERT IGNORE INTO $table (id,state) VALUES (2,'')")===false)throw new \RuntimeException('insert');
+        $raw=$wpdb->get_var("SELECT state FROM $table WHERE id=2 FOR UPDATE");
+        if(!is_string($raw)||$wpdb->last_error)throw new \RuntimeException('read');
+        $prior=$raw===''?null:json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+        $accepted=Mirror::accept($prior,$state);
+        if($accepted && $wpdb->query($wpdb->prepare("UPDATE $table SET state=%s WHERE id=2",$encoded))===false)throw new \RuntimeException('write');
+        if($wpdb->query('COMMIT')===false)throw new \RuntimeException('commit');
+        $transaction=false;
+        return respond(200,['accepted'=>$accepted,'revision'=>$accepted?$m['revision']:$prior['_mirror']['revision']]);
+    } catch(ApiError $e) {
+        if($transaction)$wpdb->query('ROLLBACK');
+        return respond($e->status,['error'=>$e->getMessage()]);
+    } catch(\Throwable $e) {
+        if($transaction)$wpdb->query('ROLLBACK');
+        return respond(503,['error'=>'Backup storage unavailable.']);
+    } finally {$wpdb->suppress_errors($previous);}
+}
+
 add_action('rest_api_init',static function(): void {
     register_rest_route('zane-study-buddy/v1','/dispatch',[
         'methods'=>'POST',
@@ -118,6 +159,6 @@ function admin_page(): void {
     echo '<p><strong>Secret:</strong> '.(strlen(secret())>=32?'Configured (hidden)':'Missing — set ZANE_STUDY_BUDDY_SECRET in wp-config.php or the hosting environment.').'</p>';
     echo '<p><strong>Schema:</strong> '.esc_html((string)get_option('zsb_schema_version','Not installed')).'</p>';
     echo '<p><strong>Vercel WORDPRESS_API_URL:</strong> <code>'.esc_html($endpoint).'</code></p>';
-    echo '<p>Set STUDY_BUDDY_BACKEND=wordpress and STUDY_BUDDY_SECRET to the same secret on Vercel. Enable HTTPS and exclude this endpoint from caching.</p>';
+    echo '<p>Set STUDY_BUDDY_BACKEND=sheets-fallback and STUDY_BUDDY_SECRET to the same secret on Vercel. Sheets is authoritative; WordPress serves a read-only mirror on outage. Enable HTTPS and exclude this endpoint from caching.</p>';
     echo '<p>Data is held in a dedicated InnoDB table. Deactivation or deletion of the plugin deliberately preserves the table. Back up the database before changing providers.</p></div>';
 }

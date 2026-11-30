@@ -5,7 +5,9 @@ Study Buddy is the **Library Effect / Night Class** peer-accountability product 
 ## Preview immediately
 Import this GitHub repository into Vercel, select Other framework (if asked), leave the root directory at the repository root, and deploy. Build command and output directory are defined in `vercel.json`. No third-party packages or environment variables are needed to view the interface. Select **Open local demo** or visit `/?demo=1` to test the shared session logic without backend configuration. For a two-person demo, open a second independent tab/window, choose a different demo identity, and select the same duration/category. Demo records stay inside that browser only, never sync between devices, and are clearly marked as demo.
 
-## Enable real cross-device sessions — WordPress or Sheets
+## Enable real cross-device sessions — Sheets primary, WordPress fallback
+
+Recommended configuration: `STUDY_BUDDY_BACKEND=sheets-fallback`, both HTTPS endpoint URLs, and the same server-side secret. See [failover behavior and setup](wordpress/FAILOVER.md). The primary is the only write authority. WordPress automatically serves the latest confirmed snapshot for read-only requests during a primary outage; session changes, credits and matchmaking pause rather than risk divergent records. The client displays backup status. Sheets resumes automatically. Standalone WordPress mode is separate, not a promotion of the mirror.
 
 **WordPress:** Install the standalone plugin in [wordpress/](wordpress/README.md), configure its shared secret, set the Vercel backend to WordPress, and redeploy. The frontend uses the same API routes and polling. No other Zane systems are connected. The GitHub Actions build packages an installable plugin ZIP.
 
