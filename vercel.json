@@ -24,5 +24,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/buddy.js": {
+      "maxDuration": 30
+    }
+  }
 }

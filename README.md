@@ -15,13 +15,16 @@ Import this GitHub repository into Vercel, select Other framework (if asked), le
 
 ## Design and rules
 - 25, 50, 120 minute sessions; Library Desk (1-on-1) and Car Park (small groups, default capacity 4). All present participants must ready up; at least two are required. A single active session per device profile.
-- Server-side start/end timestamps and polling replace persistent WebSockets so the API can run on serverless hosting. A refresh does not reset the timer. Explicit forfeits settle virtual stakes; temporary connectivity loss does not automatically penalize a learner.
+- Server-side start/end timestamps and polling replace the original process-local WebSocket timer. Vercel supports WebSockets, but the stateless design avoids relying on an individual function instance for shared state. A refresh does not reset the timer. Explicit forfeits settle virtual stakes; temporary connectivity loss does not automatically penalize a learner.
 - 1,000 initial virtual credits, 1,000 reserved at start, 500 net focus bonus upon completion. A depleted profile can receive one daily practice refill. No cash, purchases or monetary value.
 - Groups support multiple participants; an explicit forfeit distributes the stake among remaining members. Same-circle matchmaking is separate from public matching.
 - Focus circles have membership, owner-only cancellation, capacity, recurring days and suggested WAT time, invitation links and separate live lobbies. Scheduling does not auto-start a meeting or send notifications.
 - Device-scoped anonymous identity uses a random 256-bit bearer credential; only its SHA-256 digest enters Sheets. This prevents a caller from using another alias as authority, but is not a recoverable cross-device account or verified identity. Use nicknames. Do not share personal contact information.
-- Shared state is serialized under Apps Script LockService, and session settlement and balances are written together. The state sheet is a bounded low-volume prototype store (~960k characters), not a high-concurrency database. Review Google Apps Script quotas and introduce an appropriately transactional backend before a large launch.
+- Shared state is serialized under Apps Script LockService, and session settlement and balances are written together. The state sheet is a bounded low-volume prototype store (~960k encoded characters), not a high-concurrency database. Review Google Apps Script quotas and introduce an appropriately transactional backend before a large launch.
 - Fixed pulse only; no open chat, audio, video, or external contact features.
 
 ## Checks
 `npm run build` checks JavaScript syntax. `npm test` exercises the state engine. A live Sheets end-to-end test, quota/load testing, accessibility/browser testing and moderation/rate limiting review are still required before public launch. Do not treat a local demo as live readiness.
+
+## Original-source recovery
+The Replit snapshot is commit `c347470b9fac405f8e8fe5e3c8bd299ad180ab5a` (May 18, 2026), with 228 tracked files. Preserve the exported original Git bundle privately; the deployment port here does not claim to contain that full React/Express tree.

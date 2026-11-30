@@ -99,7 +99,7 @@ function buddyRun(state,req,now,newId){
    if(!own(circles,id))fail(404,'Circle not found.');const c=circles[id];
    if(method==='GET'&&!action)return ok(circleView(c));
    player();if(method!=='POST')fail(405,'Method not allowed.');
-   if(action==='cancel'){if(c.owner!==actor)fail(403,'Only the creator can cancel this circle.');c.cancelled=true;return ok(circleView(c))}
+   if(action==='cancel'){if(c.owner!==actor)fail(403,'Only the creator can cancel this circle.');c.cancelled=true;for(const s of all(sessions)){if(s.circle===c.id&&['waiting','matched'].includes(s.status)){s.status='cancelled';s.ended=now}}return ok(circleView(c))}
    if(c.cancelled)fail(409,'Circle has been cancelled.');
    if(action==='join'||action==='start'){
      if(!c.members.includes(actor)){if(c.members.length>=c.capacity)fail(409,'Circle is full.');c.members.push(actor)}
