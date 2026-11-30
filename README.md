@@ -5,7 +5,11 @@ Study Buddy is the **Library Effect / Night Class** peer-accountability product 
 ## Preview immediately
 Import this GitHub repository into Vercel, select Other framework (if asked), leave the root directory at the repository root, and deploy. Build command and output directory are defined in `vercel.json`. No third-party packages or environment variables are needed to view the interface. Select **Open local demo** or visit `/?demo=1` to test the shared session logic without backend configuration. For a two-person demo, open a second independent tab/window, choose a different demo identity, and select the same duration/category. Demo records stay inside that browser only, never sync between devices, and are clearly marked as demo.
 
-## Enable real cross-device sessions
+## Enable real cross-device sessions — WordPress or Sheets
+
+**WordPress:** Install the standalone plugin in [wordpress/](wordpress/README.md), configure its shared secret, set the Vercel backend to WordPress, and redeploy. The frontend uses the same API routes and polling. No other Zane systems are connected. The GitHub Actions build packages an installable plugin ZIP.
+
+**Sheets (optional alternative):** Set STUDY_BUDDY_BACKEND=sheets explicitly if using Sheets. Follow these instructions:
 1. Create a NEW dedicated Google Sheet, private to the administrator. Do not reuse any Zane spreadsheet.
 2. Create a NEW Apps Script project. Copy `public/engine.js` into a script file named Engine.gs and `scripts/google-apps-script/Backend.gs` into Backend.gs.
 3. Under Project Settings → Script Properties set `STUDY_BUDDY_SHEET_ID` to the new sheet ID and `STUDY_BUDDY_SECRET` to a random secret of at least 32 characters. Never commit the secret.

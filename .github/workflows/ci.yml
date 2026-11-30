@@ -1,7 +1,7 @@
 name: Study Buddy checks
 on:
   push:
-    branches: [main, vercel-recovery]
+    branches: [main, vercel-recovery, wordpress-backend]
   pull_request:
 permissions:
   contents: read
@@ -15,3 +15,18 @@ jobs:
           node-version: '22'
       - run: npm run build
       - run: npm test
+      - name: PHP syntax and regression tests
+        run: |
+          php -v
+          php -l wordpress/zane-study-buddy/engine.php
+          php -l wordpress/zane-study-buddy/zane-study-buddy.php
+          php tests/wordpress-engine.php
+      - name: Package WordPress plugin
+        run: |
+          cd wordpress
+          zip -r ../zane-study-buddy.zip zane-study-buddy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zane-study-buddy-wordpress-plugin
+          path: zane-study-buddy.zip
+          if-no-files-found: error
