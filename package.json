@@ -1,0 +1,13 @@
+{
+  "name": "zane-study-buddy",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node --check public/app.js && node --check public/engine.js && node --check api/buddy.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
